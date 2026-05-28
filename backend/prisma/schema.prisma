@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model WorkType {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  defaultUnit String    @map("default_unit")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  workLogs    WorkLog[]
+
+  @@map("work_types")
+}
+
+model WorkLog {
+  id         Int      @id @default(autoincrement())
+  workDate   DateTime @map("work_date") @db.Date
+  workTypeId Int      @map("work_type_id")
+  quantity   Decimal  @db.Decimal(10, 2)
+
+  // Keep the actual unit on each log entry so old records stay stable
+  // if the work type default changes later.
+  unit         String
+
+  executorName String   @map("executor_name")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  workType WorkType @relation(fields: [workTypeId], references: [id], onDelete: Restrict)
+
+  @@index([workDate])
+  @@index([workTypeId])
+  @@map("work_logs")
+}
